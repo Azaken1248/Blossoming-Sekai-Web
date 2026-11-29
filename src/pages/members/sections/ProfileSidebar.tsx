@@ -110,7 +110,7 @@ const ProfileSidebar: React.FC<ProfileSidebarProps> = ({
           <a
             href={
               currentUser
-                ? `${apiBase}/api/users/share/${encodeURIComponent(currentUser.discordId)}`
+                ? `${apiBase}/api/v1/users/${encodeURIComponent(currentUser.discordId)}/share`
                 : "#"
             }
             target="_blank"

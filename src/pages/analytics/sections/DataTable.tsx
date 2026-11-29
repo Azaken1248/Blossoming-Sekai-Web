@@ -8,6 +8,9 @@ interface DataTableProps {
   tableData: any[];
   filteredTableData: any[];
   isLoading: boolean;
+  hasMore?: boolean;
+  isLoadingMore?: boolean;
+  onLoadMore?: () => void;
 }
 
 export const DataTable: React.FC<DataTableProps> = ({
@@ -16,6 +19,9 @@ export const DataTable: React.FC<DataTableProps> = ({
   onSearchChange,
   filteredTableData,
   isLoading,
+  hasMore = false,
+  isLoadingMore = false,
+  onLoadMore,
 }) => {
   return (
     <div className="bg-(--ctp-surface0) border border-(--ctp-surface1) rounded-[15px] p-4 md:p-6">
@@ -172,6 +178,26 @@ export const DataTable: React.FC<DataTableProps> = ({
           </tbody>
         </table>
       </div>
+      {hasMore && onLoadMore && !isLoading && (
+        <div className="flex justify-center mt-6">
+          <button
+            type="button"
+            onClick={onLoadMore}
+            disabled={isLoadingMore}
+            className="py-3 px-6 bg-(--ctp-mantle) border border-(--ctp-surface2) rounded-lg text-(--miku-primary) font-bold hover:border-(--miku-primary) transition-colors disabled:opacity-60"
+          >
+            {isLoadingMore ? (
+              <>
+                <i className="fa-solid fa-spinner fa-spin mr-2"></i> Loading...
+              </>
+            ) : (
+              <>
+                <i className="fa-solid fa-angles-down mr-2"></i> Load more
+              </>
+            )}
+          </button>
+        </div>
+      )}
     </div>
   );
 };
