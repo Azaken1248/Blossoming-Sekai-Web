@@ -5,8 +5,8 @@ import Navbar from "../../components/Navbar";
 import ProfileSidebar from "../members/sections/ProfileSidebar";
 import IdCard from "../members/sections/IdCard";
 
-const API_BASE = "https://sekaiapi.azaken.com";
-const API_USERS = `${API_BASE}/api/users`;
+import { API_ORIGIN, getAll, getData } from "../../lib/api";
+import type { Member, Summary } from "../../lib/types";
 
 const Profile = () => {
   const { idWithExtension } = useParams<{ idWithExtension?: string }>();
@@ -30,9 +30,7 @@ const Profile = () => {
     const fetchUsersList = async () => {
       setStatusMsg("Loading users...");
       try {
-        const res = await fetch(`${API_USERS}?live=true`);
-        const body = await res.json();
-        const userList = Array.isArray(body) ? body : body.data || [];
+        const userList = await getAll<Member>("/users?limit=200");
         setUsers(userList);
 
         if (!paramDiscordId && userList.length > 0) {
@@ -104,16 +102,11 @@ const Profile = () => {
     setCurrentUser(null);
     setStatusMsg("Fetching profile...");
     try {
-      const sumRes = await fetch(
-        `${API_USERS}/${encodeURIComponent(discordId)}/summary`,
+      const summary = await getData<Summary>(
+        `/users/${encodeURIComponent(discordId)}/summary`,
       );
-      if (sumRes.ok) {
-        const sumData = await sumRes.json();
-        setCurrentUser({ ...baseUser, ...sumData.data });
-      } else {
-        setCurrentUser(baseUser);
-      }
-    } catch (e) {
+      setCurrentUser({ ...baseUser, ...summary });
+    } catch {
       setCurrentUser(baseUser);
     } finally {
       setIsLoadingProfile(false);
@@ -128,9 +121,8 @@ const Profile = () => {
     setIsLoadingProfile(true);
     setCurrentUser(null);
     setStatusMsg("Fetching profile...");
-    fetch(`${API_USERS}/${encodeURIComponent(u.discordId)}/summary`)
-      .then((res) => (res.ok ? res.json() : Promise.reject()))
-      .then((data) => setCurrentUser({ ...u, ...data.data }))
+    getData<Summary>(`/users/${encodeURIComponent(u.discordId)}/summary`)
+      .then((summary) => setCurrentUser({ ...u, ...summary }))
       .catch(() => setCurrentUser(u))
       .finally(() => {
         setIsLoadingProfile(false);
@@ -143,11 +135,10 @@ const Profile = () => {
     setIsLoadingProfile(true);
     setCurrentUser(null);
     setStatusMsg("Refreshing profile...");
-    fetch(`${API_USERS}/${encodeURIComponent(paramDiscordId)}/summary`)
-      .then((res) => (res.ok ? res.json() : Promise.reject()))
-      .then((data) => {
+    getData<Summary>(`/users/${encodeURIComponent(paramDiscordId)}/summary`)
+      .then((summary) => {
         const baseUser = users.find((u) => u.discordId === paramDiscordId);
-        if (baseUser) setCurrentUser({ ...baseUser, ...data.data });
+        if (baseUser) setCurrentUser({ ...baseUser, ...summary });
       })
       .catch(() => {
         const baseUser = users.find((u) => u.discordId === paramDiscordId);
@@ -291,7 +282,7 @@ const Profile = () => {
           filteredUsers={filteredUsers}
           currentUser={currentUser}
           statusMsg={statusMsg}
-          apiBase={API_BASE}
+          apiBase={API_ORIGIN}
           onUserSelect={handleUserSelect}
           onRefresh={handleRefreshProfile}
           onCopyImage={handleCopyImage}

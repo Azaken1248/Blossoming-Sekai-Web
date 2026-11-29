@@ -6,8 +6,10 @@ import { StatsGrid } from "./sections/StatsGrid";
 import { ChartAnalysis } from "./sections/ChartAnalysis";
 import { DataTable } from "./sections/DataTable";
 
-const API_BASE = "https://sekaiapi.azaken.com/api/v1/analytics";
-const API_USERS_FALLBACK = "https://sekaiapi.azaken.com/api/users";
+import { getAll, getData, getPage } from "../../lib/api";
+import type { Assignment, GroupStat, Member } from "../../lib/types";
+
+const MEMBERS_PATH = "/analytics/users?limit=200";
 
 const Dashboard = () => {
   const [activeMode, setActiveMode] = useState<"assignments" | "users">(
@@ -29,6 +31,9 @@ const Dashboard = () => {
 
   const [rawUsersData, setRawUsersData] = useState<any[]>([]);
   const [tableData, setTableData] = useState<any[]>([]);
+  const [tasksPath, setTasksPath] = useState("");
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [globalStats, setGlobalStats] = useState({
     totalTasks: 0,
     completionRate: "0%",
@@ -66,9 +71,9 @@ const Dashboard = () => {
     if (isTasks) {
       if (chartTab === "predictor") {
         try {
-          const res = await fetch(`${API_BASE}/assignments?status=PENDING`);
-          const result = await res.json();
-          const pending = result.success ? result.data : [];
+          const pending = await getAll<Assignment>(
+            "/analytics/assignments?status=PENDING&limit=200",
+          );
           let risk = { high: 0, med: 0, low: 0 };
           const now = new Date();
           pending.forEach((task: any) => {
@@ -99,13 +104,17 @@ const Dashboard = () => {
           console.error("Error fetching predictor data:", e);
         }
       } else {
-        const res = await fetch(`${API_BASE}/stats?groupBy=${groupBy}`);
-        const result = await res.json();
-        if (result.success) {
+        const stats = await getData<GroupStat[]>(
+          `/analytics/stats?groupBy=${encodeURIComponent(groupBy)}`,
+        ).catch((e) => {
+          console.error("Error fetching statistics:", e);
+          return null;
+        });
+        if (stats) {
           cData =
             chartTab === "extensions"
-              ? result.data.filter((d: any) => d.extendedTasks > 0)
-              : result.data;
+              ? stats.filter((d: any) => d.extendedTasks > 0)
+              : stats;
           cType = chartTab === "extensions" ? "bar" : "doughnut";
           cKey = chartTab === "extensions" ? "extendedTasks" : "totalTasks";
 
@@ -126,11 +135,7 @@ const Dashboard = () => {
     } else {
       if (chartTab === "predictor") {
         try {
-          let res = await fetch(`${API_BASE}/users`).catch(() => null);
-          if (!res || res.status === 404) res = await fetch(API_USERS_FALLBACK);
-          const result = await res.json();
-          const users = result.data || result;
-          const userArray = Array.isArray(users) ? users : [];
+          const userArray = await getAll<Member>(MEMBERS_PATH);
 
           let risk = { safe: 0, warning: 0, danger: 0 };
           userArray.forEach((u: any) => {
@@ -162,11 +167,7 @@ const Dashboard = () => {
         }
       } else if (chartTab === "extensions") {
         try {
-          let res = await fetch(`${API_BASE}/users`).catch(() => null);
-          if (!res || res.status === 404) res = await fetch(API_USERS_FALLBACK);
-          const result = await res.json();
-          const users = result.data || result;
-          const userArray = Array.isArray(users) ? users : [];
+          const userArray = await getAll<Member>(MEMBERS_PATH);
 
           const strikeMap: any = {};
           userArray.forEach((u: any) => {
@@ -183,11 +184,7 @@ const Dashboard = () => {
         }
       } else {
         try {
-          let res = await fetch(`${API_BASE}/users`).catch(() => null);
-          if (!res || res.status === 404) res = await fetch(API_USERS_FALLBACK);
-          const result = await res.json();
-          const users = result.data || result;
-          const userArray = Array.isArray(users) ? users : [];
+          const userArray = await getAll<Member>(MEMBERS_PATH);
 
           if (groupBy === "hiatus") {
             const hCount = userArray.filter((u: any) => u.isOnHiatus).length;
@@ -297,42 +294,31 @@ const Dashboard = () => {
         qs.append("hasExtended", queryFilters.hasExtended);
       if (queryFilters.sort) qs.append("sort", queryFilters.sort);
 
-      const res = await fetch(`${API_BASE}/assignments?${qs.toString()}`);
-      const result = await res.json();
-      if (result.success) {
-        setTableData(result.data);
-        const extCount = result.data.reduce(
-          (acc: number, curr: any) => acc + (curr.extensionCount || 0),
-          0,
-        );
-        setGlobalStats((prev) => ({ ...prev, totalExtensions: extCount }));
-      }
+      qs.append("limit", "100");
+      const path = `/analytics/assignments?${qs.toString()}`;
+      const page = await getPage<Assignment>(path);
+      setTasksPath(path);
+      setTableData(page.items);
+      setNextCursor(page.next);
 
-      const uRes = await fetch(`${API_BASE}/users`).catch(() =>
-        fetch(API_USERS_FALLBACK),
-      );
-      const uData = await uRes.json();
-      const activeMemCount = uData.success
-        ? uData.data?.length
-        : uData.length || 0;
-
-      const sRes = await fetch(`${API_BASE}/stats?groupBy=status`);
-      const sData = await sRes.json();
-      if (sData.success) {
-        let tTasks = 0,
-          cTasks = 0;
-        sData.data.forEach((stat: any) => {
-          tTasks += stat.totalTasks;
-          if (stat._id === "COMPLETED") cTasks += stat.totalTasks;
-        });
-        setGlobalStats((prev) => ({
-          ...prev,
-          totalTasks: tTasks,
-          completionRate:
-            tTasks > 0 ? Math.round((cTasks / tTasks) * 100) + "%" : "0%",
-          activeMembers: activeMemCount,
-        }));
-      }
+      const members = await getAll<Member>(MEMBERS_PATH);
+      const stats = await getData<GroupStat[]>("/analytics/stats?groupBy=status");
+      let tTasks = 0,
+        cTasks = 0,
+        extensions = 0;
+      stats.forEach((stat) => {
+        tTasks += stat.totalTasks;
+        extensions += (stat.avgExtensions || 0) * stat.totalTasks;
+        if (stat._id === "COMPLETED") cTasks += stat.totalTasks;
+      });
+      setGlobalStats((prev) => ({
+        ...prev,
+        totalTasks: tTasks,
+        totalExtensions: Math.round(extensions),
+        completionRate:
+          tTasks > 0 ? Math.round((cTasks / tTasks) * 100) + "%" : "0%",
+        activeMembers: members.length,
+      }));
     } catch (e) {
       console.error(e);
     }
@@ -340,14 +326,23 @@ const Dashboard = () => {
     setIsInitialLoading(false);
   };
 
+  const loadMoreAssignments = async () => {
+    if (!nextCursor) return;
+    setIsLoadingMore(true);
+    try {
+      const page = await getPage<Assignment>(tasksPath, nextCursor);
+      setTableData((rows) => [...rows, ...page.items]);
+      setNextCursor(page.next);
+    } catch (e) {
+      console.error(e);
+    }
+    setIsLoadingMore(false);
+  };
+
   const fetchUsers = async () => {
     setIsLoading(true);
     try {
-      let res = await fetch(`${API_BASE}/users`).catch(() => null);
-      if (!res || res.status === 404) res = await fetch(API_USERS_FALLBACK);
-      const result = await res.json();
-      let users = result.data || result;
-      if (!Array.isArray(users)) users = [];
+      const users = await getAll<Member>(MEMBERS_PATH);
 
       setRawUsersData(users);
       applyUserFilters(users, filters);
@@ -625,6 +620,9 @@ const Dashboard = () => {
                 tableData={tableData}
                 filteredTableData={filteredTableData}
                 isLoading={isLoading}
+                hasMore={isTasks && nextCursor !== null}
+                isLoadingMore={isLoadingMore}
+                onLoadMore={loadMoreAssignments}
               />
             </div>
           )}
