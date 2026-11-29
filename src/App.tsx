@@ -1,5 +1,12 @@
 import { lazy, Suspense } from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import {
+  BrowserRouter,
+  Navigate,
+  Routes,
+  Route,
+  useLocation,
+} from "react-router-dom";
+import { legacyProfilePath } from "./lib/legacy";
 
 const Home = lazy(() => import("./pages/home/Home"));
 const Dashboard = lazy(() => import("./pages/analytics/Dashboard"));
@@ -14,6 +21,11 @@ const LoadingScreen = () => (
   </div>
 );
 
+const LegacyProfile = () => {
+  const { search } = useLocation();
+  return <Navigate to={legacyProfilePath(search)} replace />;
+};
+
 function App() {
   return (
     <BrowserRouter>
@@ -23,6 +35,7 @@ function App() {
           <Route path="/analytics" element={<Dashboard />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/profile/:idWithExtension" element={<Profile />} />
+          <Route path="/profile.html" element={<LegacyProfile />} />
         </Routes>
       </Suspense>
     </BrowserRouter>
