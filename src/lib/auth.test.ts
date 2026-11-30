@@ -99,15 +99,31 @@ describe("changes made while logged in", () => {
     expect((error as ApiProblem).problem).toEqual(problem);
   });
 
-  it("uses the browser fetch by default", async () => {
+  it("uses the browser fetch by default, sending the method, headers and body it was given", async () => {
     const original = globalThis.fetch;
-    globalThis.fetch = async () => new Response(null, { status: 204 });
+    const sent: (RequestInit | undefined)[] = [];
+    globalThis.fetch = async (_url: string | URL | Request, init?: RequestInit) => {
+      sent.push(init);
+      return new Response(null, { status: 204 });
+    };
     try {
       await expect(logout(ME)).resolves.toBeUndefined();
-      globalThis.fetch = async () => json({ data: { visibility: "private" } });
+      globalThis.fetch = async (_url: string | URL | Request, init?: RequestInit) => {
+        sent.push(init);
+        return json({ data: { visibility: "private" } });
+      };
       expect(await setVisibility(ME, "private")).toBe("private");
     } finally {
       globalThis.fetch = original;
     }
+    expect(sent).toEqual([
+      { method: "POST", headers: { "x-csrf-token": "tok" }, credentials: "include" },
+      {
+        method: "PUT",
+        headers: { "content-type": "application/json", "x-csrf-token": "tok" },
+        body: '{"visibility":"private"}',
+        credentials: "include",
+      },
+    ]);
   });
 });
