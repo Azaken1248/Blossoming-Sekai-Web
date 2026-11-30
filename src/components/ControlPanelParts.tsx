@@ -1,6 +1,6 @@
 import React from "react";
 
-const Panel: React.FC<{ children: React.ReactNode; className?: string }> = ({
+export const Panel: React.FC<{ children: React.ReactNode; className?: string }> = ({
   children,
   className = "",
 }) => (
@@ -11,7 +11,7 @@ const Panel: React.FC<{ children: React.ReactNode; className?: string }> = ({
   </aside>
 );
 
-const Header: React.FC<{
+export const Header: React.FC<{
   icon?: string;
   title: string;
   className?: string;
@@ -35,7 +35,7 @@ interface ModeSwitcherProps {
   onChange: (id: string) => void;
 }
 
-const ModeSwitcher: React.FC<ModeSwitcherProps> = ({
+export const ModeSwitcher: React.FC<ModeSwitcherProps> = ({
   modes,
   active,
   onChange,
@@ -54,23 +54,23 @@ const ModeSwitcher: React.FC<ModeSwitcherProps> = ({
   </div>
 );
 
-const FormGroup: React.FC<{
+export const FormGroup: React.FC<{
   label: string;
   children: React.ReactNode;
   className?: string;
 }> = ({ label, children, className = "" }) => (
-  <div className={`flex flex-col w-full ${className}`}>
-    <label className="mb-2 text-[0.9rem] text-(--ctp-subtext0) font-semibold">
+  <label className={`flex flex-col w-full ${className}`}>
+    <span className="mb-2 text-[0.9rem] text-(--ctp-subtext0) font-semibold">
       {label}
-    </label>
+    </span>
     {children}
-  </div>
+  </label>
 );
 
 const inputClasses =
   "w-full p-3 bg-(--ctp-mantle) border border-(--ctp-surface2) rounded-lg text-(--ctp-text) outline-none focus:border-(--miku-primary) transition-colors font-sans";
 
-const Select: React.FC<React.SelectHTMLAttributes<HTMLSelectElement>> = (
+export const Select: React.FC<React.SelectHTMLAttributes<HTMLSelectElement>> = (
   props,
 ) => (
   <select className={`${inputClasses} ${props.className || ""}`} {...props}>
@@ -78,7 +78,7 @@ const Select: React.FC<React.SelectHTMLAttributes<HTMLSelectElement>> = (
   </select>
 );
 
-const Input: React.FC<React.InputHTMLAttributes<HTMLInputElement>> = (
+export const Input: React.FC<React.InputHTMLAttributes<HTMLInputElement>> = (
   props,
 ) => (
   <input className={`${inputClasses} ${props.className || ""}`} {...props} />
@@ -89,7 +89,7 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   icon?: string;
 }
 
-const Button: React.FC<ButtonProps> = ({
+export const Button: React.FC<ButtonProps> = ({
   variant = "primary",
   icon,
   children,
@@ -112,12 +112,3 @@ const Button: React.FC<ButtonProps> = ({
     </button>
   );
 };
-
-export const ControlPanel = Object.assign(Panel, {
-  Header,
-  ModeSwitcher,
-  FormGroup,
-  Select,
-  Input,
-  Button,
-});

@@ -1,16 +1,14 @@
-import { useLocation } from "react-router-dom";
 import { loginUrl, logout } from "../lib/auth";
 import { forgetMe, useMe } from "../hooks/useMe";
 
 const AccountButton = () => {
   const { me, checked, setMe } = useMe();
-  const { pathname, search } = useLocation();
   if (!checked) return null;
 
   if (!me) {
     return (
       <a
-        href={loginUrl(`${pathname}${search}`)}
+        href={loginUrl("/me")}
         className="flex items-center gap-2 text-[0.95rem] font-semibold text-(--text-muted) no-underline hover:text-(--miku-primary)"
       >
         <i className="fa-brands fa-discord"></i> Log in
