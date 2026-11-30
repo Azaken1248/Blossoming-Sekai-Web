@@ -19,18 +19,12 @@ const Badge = ({
 
 interface IdCardProps {
   currentUser: Summary | null;
-  isLoadingProfile: boolean;
-  isPngRequest: boolean;
   cardRef: React.RefObject<HTMLDivElement | null>;
-  framed?: boolean;
 }
 
 const IdCard: React.FC<IdCardProps> = ({
   currentUser,
-  isLoadingProfile,
-  isPngRequest,
   cardRef,
-  framed = true,
 }) => {
   const name = currentUser?.username || "this member";
   const avatarUrl = avatarOf(currentUser?.discordId ?? "miku", currentUser?.avatarUrl);
@@ -42,41 +36,9 @@ const IdCard: React.FC<IdCardProps> = ({
 
   return (
     <div className="flex flex-col min-w-0 w-full">
-      <div
-        className={
-          framed
-            ? "bg-(--ctp-surface0) border border-(--ctp-surface1) rounded-[15px] p-4 sm:p-6 w-full overflow-hidden flex flex-col items-center"
-            : "w-full flex flex-col items-center"
-        }
-      >
-        {framed && (
-          <div className="w-full mb-6 border-b border-(--ctp-surface1) pb-4">
-            <h3 className="text-[1.1rem] sm:text-[1.4rem] font-bold text-(--miku-primary) m-0">
-              <i className="fa-solid fa-id-badge mr-2"></i> ID Card
-            </h3>
-          </div>
-        )}
-
-        <div
-          className={`${framed ? "bg-(--ctp-base) p-4 sm:p-5 rounded-[20px]" : ""} w-full flex justify-center relative`}
-        >
-          {isPngRequest && currentUser && (
-            <div className="absolute inset-0 bg-black/50 flex items-center justify-center z-50 rounded-[20px]">
-              <div className="text-center">
-                <i className="fa-solid fa-spinner fa-spin text-4xl text-(--miku-primary) mb-4 block"></i>
-                <p className="text-(--ctp-subtext0) text-lg">
-                  Generating your card image...
-                </p>
-              </div>
-            </div>
-          )}
-
-          {isLoadingProfile ? (
-            <div className="flex flex-col items-center justify-center py-16 text-(--miku-primary)">
-              <i className="fa-solid fa-spinner fa-spin text-[3rem] mb-4"></i>
-              <p>Loading profile...</p>
-            </div>
-          ) : currentUser ? (
+      <div className="w-full flex flex-col items-center">
+        <div className="w-full flex justify-center relative">
+          {currentUser ? (
             <div
               ref={cardRef}
               className="bg-(--ctp-surface0) border border-(--ctp-surface1) rounded-[15px] w-full max-w-112.5 p-4 sm:p-6 relative overflow-hidden shadow-[0_10px_30px_rgba(0,0,0,0.2),0_0_15px_rgba(148,226,213,0.05)] before:content-[''] before:absolute before:top-0 before:right-0 before:w-37.5 before:h-37.5 before:bg-[radial-gradient(circle,rgba(148,226,213,0.1)_0%,transparent_70%)] before:rounded-full before:translate-x-[30%] before:-translate-y-[30%] before:pointer-events-none transition-all duration-300"

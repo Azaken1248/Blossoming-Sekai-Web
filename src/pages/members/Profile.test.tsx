@@ -145,6 +145,13 @@ describe("a profile", () => {
     expect(screen.queryByText("This is you")).not.toBeInTheDocument();
   });
 
+  it("sends an old card image link to the profile itself", async () => {
+    const api = fakeApi({ "/auth/me": one(member()), ...memberRoutes(ME_ID) });
+    renderAt(`/profile/${ME_ID}.png`);
+    expect(await screen.findByRole("heading", { level: 1, name: "Miku Fan" })).toBeInTheDocument();
+    expect(api.calls.some(({ url }) => url.includes(".png"))).toBe(false);
+  });
+
   it("says a private profile is private", async () => {
     fakeApi({ "/auth/me": one(member()), [`/api/v1/users/${OTHER_ID}/summary`]: problem(403, "PROFILE_PRIVATE") });
     renderAt(`/profile/${OTHER_ID}`);

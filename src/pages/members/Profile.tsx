@@ -1,5 +1,5 @@
-import { useEffect, useRef, type ReactNode } from "react";
-import { Navigate, useNavigate, useParams } from "react-router-dom";
+import { useRef, type ReactNode } from "react";
+import { Navigate, useParams } from "react-router-dom";
 import AccessNotice from "../../components/AccessNotice";
 import Navbar from "../../components/Navbar";
 import { SITE_NAV } from "../../components/navItems";
@@ -14,7 +14,6 @@ import type { Me } from "../../lib/auth";
 import { getStats, getSummary } from "../../lib/profile";
 import type { Summary } from "../../lib/types";
 import CardActions from "./sections/CardActions";
-import { cardBlob, downloadBlob } from "./sections/cardImage";
 import IdCard from "./sections/IdCard";
 import MemberSearch from "./sections/MemberSearch";
 import ProfileHeader from "./sections/ProfileHeader";
@@ -23,8 +22,6 @@ import Requests from "./sections/Requests";
 import StatTiles from "./sections/StatTiles";
 import { OpenTasks, TaskHistory } from "./sections/Tasks";
 import Timeline, { StrikeMeter } from "./sections/Timeline";
-
-const PNG_DELAY_MS = 1500;
 
 const Shell = ({ children, search }: { readonly children: ReactNode; readonly search: boolean }) => (
   <>
@@ -61,34 +58,13 @@ const CardImage = ({ summary }: { readonly summary: Summary }) => {
     <Card title="ID card" icon="fa-solid fa-id-badge">
       <div className="flex flex-col gap-4">
         <div className="flex justify-center rounded-xl bg-(--ctp-base) p-3 sm:p-5">
-          <IdCard currentUser={summary} isLoadingProfile={false} isPngRequest={false} cardRef={cardRef} framed={false} />
+          <IdCard currentUser={summary} cardRef={cardRef} />
         </div>
         <div className="mx-auto w-full max-w-112.5">
           <CardActions cardRef={cardRef} discordId={summary.discordId} name={summary.username || summary.discordId} />
         </div>
       </div>
     </Card>
-  );
-};
-
-const PngExport = ({ summary }: { readonly summary: Summary }) => {
-  const cardRef = useRef<HTMLDivElement>(null);
-  const navigate = useNavigate();
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      const back = () => navigate(`/profile/${encodeURIComponent(summary.discordId)}`, { replace: true });
-      const card = cardRef.current;
-      if (!card) return;
-      cardBlob(card)
-        .then((blob) => downloadBlob(blob, summary.username || summary.discordId))
-        .finally(back);
-    }, PNG_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [summary, navigate]);
-  return (
-    <main className="mx-auto flex w-full max-w-xl justify-center px-4 py-8">
-      <IdCard currentUser={summary} isLoadingProfile={false} isPngRequest cardRef={cardRef} />
-    </main>
   );
 };
 
@@ -160,19 +136,12 @@ const MemberProfile = ({ discordId, me }: { readonly discordId: string; readonly
   );
 };
 
-const PngProfile = ({ discordId }: { readonly discordId: string }) => {
-  const summary = useAsync(discordId, getSummary);
-  if (summary.error) return <Failure error={summary.error} />;
-  return summary.data ? <PngExport summary={summary.data} /> : null;
-};
-
 const Profile = () => {
   const { idWithExtension = "" } = useParams<{ idWithExtension?: string }>();
   const { me, checked } = useMe();
-  const isPng = idWithExtension.endsWith(".png");
   const discordId = idWithExtension.replace(/\.png$/, "");
 
-  if (isPng) return <PngProfile discordId={discordId} />;
+  if (discordId !== idWithExtension) return <Navigate to={`/profile/${encodeURIComponent(discordId)}`} replace />;
   if (!discordId) {
     if (me) return <Navigate to={`/profile/${encodeURIComponent(me.id)}`} replace />;
     return <Shell search={false}>{checked ? <AccessNotice refusal="login" /> : <Skeleton lines={4} />}</Shell>;
