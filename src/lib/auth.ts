@@ -8,6 +8,7 @@ export interface Me {
   readonly role: "member" | "staff";
   readonly csrfToken: string;
   readonly visibility: Visibility | null;
+  readonly avatarUrl?: string | null;
 }
 
 export const loginUrl = (returnPath: string) =>

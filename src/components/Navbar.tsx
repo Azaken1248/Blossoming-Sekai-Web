@@ -59,7 +59,7 @@ const Navbar: React.FC<NavbarProps> = ({
   return (
     <nav className="sticky top-0 z-1000 py-3 bg-(--bg-nav) backdrop-blur-md border-b border-(--ctp-surface1) transition-all duration-300 mx-auto max-w-full">
       <div className="px-8 md:px-17 flex justify-between items-center mx-auto max-w-7xl">
-        <div className="flex items-center gap-3 relative z-1001">
+        <div className="flex shrink-0 items-center gap-3 relative z-1001">
           <img
             src={logoImg}
             alt="Miku"
@@ -87,9 +87,9 @@ const Navbar: React.FC<NavbarProps> = ({
         </div>
         <ul
           className={`
-          flex flex-col md:flex-row items-center gap-6 md:gap-10 m-0 py-8 md:py-0 list-none
+          flex flex-col md:flex-row items-center gap-6 md:gap-7 m-0 py-8 md:py-0 list-none
           absolute md:static top-full left-0 w-full md:w-auto
-          bg-(--bg-nav) md:bg-transparent 
+          bg-(--ctp-mantle) md:bg-transparent 
           backdrop-blur-[15px] md:backdrop-blur-none
           border-b md:border-none border-(--ctp-surface1)
           shadow-[0_10px_30px_rgba(0,0,0,0.5)] md:shadow-none
@@ -128,7 +128,7 @@ const Navbar: React.FC<NavbarProps> = ({
             );
 
             const linkClass = `
-                    group relative flex items-center gap-2 p-2 md:p-0 md:py-2 
+                    group relative flex items-center gap-2 whitespace-nowrap p-2 md:p-0 md:py-2 
                     text-[1.1rem] md:text-[0.95rem] font-semibold transition-all duration-300 no-underline
                     ${isActive ? "text-(--miku-primary)" : "text-(--text-muted) hover:text-(--miku-primary)"}
                   `;
@@ -155,8 +155,8 @@ const Navbar: React.FC<NavbarProps> = ({
               </li>
             );
           })}
-          <li>
-            <AccountButton />
+          <li className="md:ml-2">
+            <AccountButton onNavigate={() => setIsOpen(false)} />
           </li>
         </ul>
       </div>

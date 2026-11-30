@@ -3,7 +3,6 @@ import iconFeatures from "../assets/PNG 2.png";
 import iconCommands from "../assets/PNG 5.png";
 import iconSetup from "../assets/PNG 7.png";
 import iconAnalytics from "../assets/PNG 6.png";
-import iconMembers from "../assets/PNG 10.png";
 import type { Me } from "../lib/auth";
 
 export interface NavItem {
@@ -21,13 +20,11 @@ export const HOME_NAV: readonly NavItem[] = [
   { label: "Commands", href: "#commands", iconSrc: iconCommands },
   { label: "Setup", href: "#setup", iconSrc: iconSetup },
   { label: "Analytics", href: "/analytics", iconSrc: iconAnalytics, staffOnly: true },
-  { label: "My profile", href: "/me", iconSrc: iconMembers, loggedInOnly: true },
 ];
 
 export const SITE_NAV: readonly NavItem[] = [
   { label: "Home", href: "/", iconClass: "fa-solid fa-house" },
   { label: "Analytics", href: "/analytics", iconClass: "fa-solid fa-chart-pie", staffOnly: true },
-  { label: "My profile", href: "/me", iconClass: "fa-solid fa-id-badge", loggedInOnly: true },
 ];
 
 export const visibleTo = (items: readonly NavItem[], me: Me | null): NavItem[] =>
