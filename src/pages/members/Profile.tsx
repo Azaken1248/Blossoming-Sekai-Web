@@ -5,7 +5,10 @@ import Navbar from "../../components/Navbar";
 import ProfileSidebar from "../members/sections/ProfileSidebar";
 import IdCard from "../members/sections/IdCard";
 
-import { API_ORIGIN, getAll, getData } from "../../lib/api";
+import AccessNotice from "../../components/AccessNotice";
+import VisibilityToggle from "../../components/VisibilityToggle";
+import { API_ORIGIN, getAll, getData, refusalOf, type Refusal } from "../../lib/api";
+import { useMe } from "../../hooks/useMe";
 import type { Member, Summary } from "../../lib/types";
 
 const Profile = () => {
@@ -22,6 +25,8 @@ const Profile = () => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isLoadingProfile, setIsLoadingProfile] = useState<boolean>(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState<boolean>(false);
+  const [refusal, setRefusal] = useState<Refusal | null>(null);
+  const { me, checked } = useMe();
 
   const cardRef = useRef<HTMLDivElement>(null);
 
@@ -40,6 +45,7 @@ const Profile = () => {
       } catch (error) {
         console.error("Error fetching users:", error);
         setStatusMsg("Could not load users from API.");
+        setRefusal(refusalOf(error));
       }
       setIsLoading(false);
     };
@@ -48,10 +54,10 @@ const Profile = () => {
 
   // --- Load Profile on URL Change ---
   useEffect(() => {
-    if (paramDiscordId && users.length > 0) {
+    if (paramDiscordId && !isLoading) {
       loadProfileById(paramDiscordId, users);
     }
-  }, [paramDiscordId, users]);
+  }, [paramDiscordId, users, isLoading]);
 
   // --- Close Dropdown on Outside Click ---
   useEffect(() => {
@@ -96,18 +102,20 @@ const Profile = () => {
   // --- Logic Helpers ---
   const loadProfileById = async (discordId: string, userList = users) => {
     const baseUser = userList.find((u) => u.discordId === discordId);
-    if (!baseUser) return;
 
     setIsLoadingProfile(true);
     setCurrentUser(null);
+    setRefusal(null);
     setStatusMsg("Fetching profile...");
     try {
       const summary = await getData<Summary>(
         `/users/${encodeURIComponent(discordId)}/summary`,
       );
-      setCurrentUser({ ...baseUser, ...summary });
-    } catch {
-      setCurrentUser(baseUser);
+      setCurrentUser({ discordId, ...baseUser, ...summary });
+    } catch (error) {
+      const refused = refusalOf(error);
+      setRefusal(refused);
+      if (!refused && baseUser) setCurrentUser(baseUser);
     } finally {
       setIsLoadingProfile(false);
       setStatusMsg("");
@@ -120,10 +128,15 @@ const Profile = () => {
     navigate(`/profile/${u.discordId}`);
     setIsLoadingProfile(true);
     setCurrentUser(null);
+    setRefusal(null);
     setStatusMsg("Fetching profile...");
     getData<Summary>(`/users/${encodeURIComponent(u.discordId)}/summary`)
       .then((summary) => setCurrentUser({ ...u, ...summary }))
-      .catch(() => setCurrentUser(u))
+      .catch((error) => {
+        const refused = refusalOf(error);
+        setRefusal(refused);
+        if (!refused) setCurrentUser(u);
+      })
       .finally(() => {
         setIsLoadingProfile(false);
         setStatusMsg("");
@@ -290,12 +303,23 @@ const Profile = () => {
           onCopyLink={handleCopyLink}
         />
 
-        <IdCard
-          currentUser={currentUser}
-          isLoadingProfile={isLoadingProfile}
-          isPngRequest={isPngRequest}
-          cardRef={cardRef as RefObject<HTMLDivElement>}
-        />
+        {refusal ? (
+          <AccessNotice refusal={refusal} />
+        ) : !isLoading && checked && !me && users.length === 0 ? (
+          <AccessNotice refusal="login" />
+        ) : (
+          <div className="flex flex-col gap-4">
+            {me && me.visibility && currentUser?.discordId === me.id && !isPngRequest && (
+              <VisibilityToggle me={me} />
+            )}
+            <IdCard
+              currentUser={currentUser}
+              isLoadingProfile={isLoadingProfile}
+              isPngRequest={isPngRequest}
+              cardRef={cardRef as RefObject<HTMLDivElement>}
+            />
+          </div>
+        )}
       </main>
     </>
   );

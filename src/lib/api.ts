@@ -1,9 +1,9 @@
 export const API_ORIGIN = "https://sekaiapi.azaken.com";
 export const API = `${API_ORIGIN}/api/v1`;
 
-type Fetcher = (url: string) => Promise<Response>;
+export type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
 
-const defaultFetch: Fetcher = (url) => fetch(url);
+export const defaultFetch: Fetcher = (url) => fetch(url, { credentials: "include" });
 
 export interface Problem {
   readonly status: number;
@@ -87,3 +87,12 @@ export const getAll = async <T>(
 
 export const memberUrl = (discordId: string, suffix = "") =>
   `${API}/users/${encodeURIComponent(discordId)}${suffix}`;
+
+export type Refusal = "login" | "private" | "staff";
+
+export const refusalOf = (error: unknown): Refusal | null => {
+  if (!(error instanceof ApiProblem)) return null;
+  if (error.problem.status === 401) return "login";
+  if (error.problem.code === "PROFILE_PRIVATE") return "private";
+  return error.problem.status === 403 ? "staff" : null;
+};

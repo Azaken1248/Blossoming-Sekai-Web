@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
+import AccountButton from "./AccountButton";
 
 import logoImg from "../assets/PNG 1.png";
 import iconHome from "../assets/PNG 1.png";
@@ -176,6 +177,9 @@ const Navbar: React.FC<NavbarProps> = ({
               </li>
             );
           })}
+          <li>
+            <AccountButton />
+          </li>
         </ul>
       </div>
     </nav>
