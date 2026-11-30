@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { API, API_ORIGIN, ApiProblem, getAll, getData, getPage, memberUrl } from "./api";
+import { API, API_ORIGIN, ApiProblem, getAll, getData, getPage, memberUrl, refusalOf } from "./api";
 
 const json = (body: unknown, status = 200, statusText = "") =>
   new Response(JSON.stringify(body), { status, statusText, headers: { "content-type": "application/json" } });
@@ -104,12 +104,35 @@ describe("pages", () => {
 
   it("uses the browser fetch by default", async () => {
     const original = globalThis.fetch;
-    globalThis.fetch = async () => json({ data: [1], page: { next: null, limit: 1 } });
+    const inits: (RequestInit | undefined)[] = [];
+    globalThis.fetch = async (_url: string | URL | Request, init?: RequestInit) => {
+      inits.push(init);
+      return json({ data: [1], page: { next: null, limit: 1 } });
+    };
     try {
       expect(await getPage("/x")).toEqual({ items: [1], next: null });
       expect(await getAll("/x")).toEqual([1]);
+      expect(inits).toEqual([{ credentials: "include" }, { credentials: "include" }]);
     } finally {
       globalThis.fetch = original;
     }
+  });
+});
+
+describe("refusalOf", () => {
+  const problem = (status: number, code: string) => new ApiProblem({ status, code, title: "t" });
+
+  it("tells a login prompt, a private profile and a staff-only page apart", () => {
+    expect(refusalOf(problem(401, "LOGIN_REQUIRED"))).toBe("login");
+    expect(refusalOf(problem(401, "UNAUTHORIZED"))).toBe("login");
+    expect(refusalOf(problem(403, "PROFILE_PRIVATE"))).toBe("private");
+    expect(refusalOf(problem(403, "STAFF_ONLY"))).toBe("staff");
+    expect(refusalOf(problem(403, "SCOPE_MISSING"))).toBe("staff");
+  });
+
+  it("leaves every other failure alone", () => {
+    expect(refusalOf(problem(404, "NOT_FOUND"))).toBeNull();
+    expect(refusalOf(problem(500, "INTERNAL"))).toBeNull();
+    expect(refusalOf(new Error("offline"))).toBeNull();
   });
 });

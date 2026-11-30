@@ -6,7 +6,8 @@ import { StatsGrid } from "./sections/StatsGrid";
 import { ChartAnalysis } from "./sections/ChartAnalysis";
 import { DataTable } from "./sections/DataTable";
 
-import { getAll, getData, getPage } from "../../lib/api";
+import AccessNotice from "../../components/AccessNotice";
+import { getAll, getData, getPage, refusalOf, type Refusal } from "../../lib/api";
 import type { Assignment, GroupStat, Member } from "../../lib/types";
 
 const MEMBERS_PATH = "/analytics/users?limit=200";
@@ -45,6 +46,7 @@ const Dashboard = () => {
   });
   const [isLoading, setIsLoading] = useState(false);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
+  const [refusal, setRefusal] = useState<Refusal | null>(null);
 
   const chartInstance = useRef<Chart | null>(null);
   const [insight, setInsight] = useState<{
@@ -321,6 +323,7 @@ const Dashboard = () => {
       }));
     } catch (e) {
       console.error(e);
+      setRefusal(refusalOf(e));
     }
     setIsLoading(false);
     setIsInitialLoading(false);
@@ -348,6 +351,7 @@ const Dashboard = () => {
       applyUserFilters(users, filters);
     } catch (e) {
       console.error(e);
+      setRefusal(refusalOf(e));
     }
     setIsLoading(false);
     setIsInitialLoading(false);
@@ -463,7 +467,11 @@ const Dashboard = () => {
         ]}
       />
 
-      {isInitialLoading ? (
+      {refusal ? (
+        <main className="px-4">
+          <AccessNotice refusal={refusal} />
+        </main>
+      ) : isInitialLoading ? (
         <main className="flex items-center justify-center min-h-[80vh]">
           <div className="text-center">
             <i className="fa-solid fa-spinner fa-spin text-4xl text-(--miku-primary) mb-4 block"></i>
