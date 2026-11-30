@@ -9,7 +9,7 @@ import {
 import { legacyProfilePath } from "./lib/legacy";
 
 const Home = lazy(() => import("./pages/home/Home"));
-const Dashboard = lazy(() => import("./pages/analytics/Dashboard"));
+const Analytics = lazy(() => import("./pages/analytics/Analytics"));
 const Profile = lazy(() => import("./pages/members/Profile"));
 
 const LoadingScreen = () => (
@@ -32,7 +32,8 @@ function App() {
       <Suspense fallback={<LoadingScreen />}>
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/analytics" element={<Dashboard />} />
+          <Route path="/analytics" element={<Analytics />} />
+          <Route path="/me" element={<Profile />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/profile/:idWithExtension" element={<Profile />} />
           <Route path="/profile.html" element={<LegacyProfile />} />

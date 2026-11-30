@@ -1,22 +1,29 @@
 import { useState } from "react";
 import { setVisibility, type Me, type Visibility } from "../lib/auth";
+import { forgetMe } from "../hooks/useMe";
 
-const LABEL: Readonly<Record<Visibility, string>> = {
-  public: "Public: anyone with the link can see your profile",
-  private: "Private: only you, managers and owners can see your profile",
+const OPTIONS: readonly { readonly value: Visibility; readonly label: string; readonly icon: string }[] = [
+  { value: "public", label: "Public", icon: "fa-solid fa-earth-asia" },
+  { value: "private", label: "Private", icon: "fa-solid fa-lock" },
+];
+
+const MEANING: Readonly<Record<Visibility, string>> = {
+  public: "Anyone with the link can see your profile.",
+  private: "Only you, managers and owners can see your profile.",
 };
 
-const VisibilityToggle = ({ me }: { me: Me }) => {
+const VisibilityToggle = ({ me }: { readonly me: Me }) => {
   const [visibility, setShown] = useState<Visibility>(me.visibility ?? "private");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const other: Visibility = visibility === "public" ? "private" : "public";
 
-  const change = async () => {
+  const choose = async (wanted: Visibility) => {
+    if (wanted === visibility || busy) return;
     setBusy(true);
     setFailed(false);
     try {
-      setShown(await setVisibility(me, other));
+      setShown(await setVisibility(me, wanted));
+      forgetMe();
     } catch {
       setFailed(true);
     }
@@ -24,17 +31,43 @@ const VisibilityToggle = ({ me }: { me: Me }) => {
   };
 
   return (
-    <div className="rounded-xl border border-(--ctp-surface1) bg-(--ctp-mantle) p-4 text-sm text-(--ctp-subtext0)">
-      <p className="mb-3">{LABEL[visibility]}</p>
-      <button
-        type="button"
-        disabled={busy}
-        onClick={change}
-        className="cursor-pointer rounded-lg border border-(--miku-primary) px-3 py-1.5 font-semibold text-(--miku-primary) disabled:opacity-50"
+    <div className="flex flex-col gap-2 rounded-xl border border-(--ctp-surface1) bg-(--ctp-mantle) p-3 sm:min-w-64">
+      <span id="visibility-label" className="text-[0.75rem] font-bold uppercase tracking-wide text-(--ctp-subtext0)">
+        Profile visibility
+      </span>
+      <div
+        role="radiogroup"
+        aria-labelledby="visibility-label"
+        className="grid grid-cols-2 gap-1 rounded-lg bg-(--ctp-crust) p-1"
       >
-        Make it {other}
-      </button>
-      {failed && <p className="mt-2 text-(--ctp-red)">That did not work. Please try again.</p>}
+        {OPTIONS.map(({ value, label, icon }) => {
+          const active = value === visibility;
+          return (
+            <button
+              key={value}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              disabled={busy}
+              onClick={() => void choose(value)}
+              className={`flex cursor-pointer items-center justify-center gap-2 rounded-md px-3 py-1.5 text-[0.85rem] font-semibold transition-colors disabled:cursor-wait ${
+                active
+                  ? "bg-(--miku-primary) text-(--ctp-crust)"
+                  : "text-(--ctp-subtext0) hover:text-(--ctp-text)"
+              }`}
+            >
+              <i className={icon} aria-hidden="true"></i>
+              {label}
+            </button>
+          );
+        })}
+      </div>
+      <p className="m-0 text-[0.8rem] text-(--ctp-subtext0)">{MEANING[visibility]}</p>
+      {failed && (
+        <p role="alert" className="m-0 text-[0.8rem] text-(--ctp-red)">
+          That did not save. Please try again.
+        </p>
+      )}
     </div>
   );
 };

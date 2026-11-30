@@ -1,45 +1,27 @@
 import React, { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import AccountButton from "./AccountButton";
+import { useMe } from "../hooks/useMe";
+import { HOME_NAV, isCurrent, visibleTo, type NavItem } from "./navItems";
 
 import logoImg from "../assets/PNG 1.png";
-import iconHome from "../assets/PNG 1.png";
-import iconFeatures from "../assets/PNG 2.png";
-import iconCommands from "../assets/PNG 5.png";
-import iconSetup from "../assets/PNG 7.png";
-import iconAnalytics from "../assets/PNG 6.png";
-import iconMembers from "../assets/PNG 10.png";
-
-export interface NavItem {
-  label: string;
-  href: string;
-  iconSrc?: string;
-  iconClass?: string;
-}
 
 interface NavbarProps {
   title?: string;
   mobileTitle?: string;
-  items?: NavItem[];
+  items?: readonly NavItem[];
 }
 
-const defaultNavItems: NavItem[] = [
-  { label: "Home", href: "/", iconSrc: iconHome },
-  { label: "Features", href: "#features", iconSrc: iconFeatures },
-  { label: "Commands", href: "#commands", iconSrc: iconCommands },
-  { label: "Setup", href: "#setup", iconSrc: iconSetup },
-  { label: "Analytics", href: "/analytics", iconSrc: iconAnalytics },
-  { label: "Members", href: "/profile", iconSrc: iconMembers },
-];
 
 const Navbar: React.FC<NavbarProps> = ({
   title = "Blossoming Sekai's Miku",
   mobileTitle = "Sekai",
-  items = defaultNavItems,
+  items = HOME_NAV,
 }) => {
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [activeSection, setActiveSection] = useState<string>("");
   const location = useLocation();
+  const { me } = useMe();
 
   useEffect(() => {
     const sections = document.querySelectorAll("section[id]");
@@ -72,11 +54,7 @@ const Navbar: React.FC<NavbarProps> = ({
     setIsOpen(false);
   };
 
-  const isCurrentPage = (href: string): boolean => {
-    if (href === "/") return location.pathname === "/";
-    if (href === "/analytics") return location.pathname === "/analytics";
-    return href === `#${activeSection}`;
-  };
+  const isCurrentPage = (href: string): boolean => isCurrent(href, location.pathname, activeSection);
 
   return (
     <nav className="sticky top-0 z-1000 py-3 bg-(--bg-nav) backdrop-blur-md border-b border-(--ctp-surface1) transition-all duration-300 mx-auto max-w-full">
@@ -119,7 +97,7 @@ const Navbar: React.FC<NavbarProps> = ({
           ${isOpen ? "translate-y-0 opacity-100 visible" : "-translate-y-[150%] md:translate-y-0 opacity-0 invisible md:opacity-100 md:visible"}
         `}
         >
-          {items.map((item) => {
+          {visibleTo(items, me).map((item) => {
             const isActive = isCurrentPage(item.href);
             const isAbsolutePath = !item.href.startsWith("#");
 

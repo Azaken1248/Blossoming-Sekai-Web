@@ -37,9 +37,8 @@ jobs:
       - name: Test
         run: npm test
 
-      - name: Lint (report only)
+      - name: Lint
         run: npm run lint
-        continue-on-error: true
 
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=moderate
@@ -47,6 +46,27 @@ jobs:
       - name: Audit all dependencies (report only)
         run: npm audit
         continue-on-error: true
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install the browser
+        run: npx playwright install --with-deps chromium
+
+      - name: End to end at phone, tablet and desktop sizes
+        run: npm run e2e
 
   secrets:
     runs-on: ubuntu-latest

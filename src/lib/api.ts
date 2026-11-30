@@ -3,7 +3,7 @@ export const API = `${API_ORIGIN}/api/v1`;
 
 export type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
 
-export const defaultFetch: Fetcher = (url) => fetch(url, { credentials: "include" });
+export const defaultFetch: Fetcher = (url, init = {}) => fetch(url, { ...init, credentials: "include" });
 
 export interface Problem {
   readonly status: number;

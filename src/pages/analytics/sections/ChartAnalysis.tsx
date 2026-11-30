@@ -1,79 +1,128 @@
-import React, { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import Chart from "chart.js/auto";
+import type { ChartPlan, Insight } from "../../../lib/insights";
+
+export type ChartTab = "distribution" | "extensions" | "predictor";
 
 interface ChartAnalysisProps {
-  isTasks: boolean;
-  chartTab: "distribution" | "extensions" | "predictor";
-  setChartTab: (tab: "distribution" | "extensions" | "predictor") => void;
-  groupBy: string;
-  setGroupBy: (groupBy: string) => void;
-  tableData: any[];
-  insight: {
-    html: string;
-    riskStats?: { high: number; med: number; low: number; labels: string[] };
-  };
-  onChartUpdate: () => Promise<void>;
+  readonly isTasks: boolean;
+  readonly chartTab: ChartTab;
+  readonly setChartTab: (tab: ChartTab) => void;
+  readonly groupBy: string;
+  readonly setGroupBy: (groupBy: string) => void;
+  readonly plan: ChartPlan | null;
+  readonly onRefresh: () => void;
 }
 
-export const ChartAnalysis: React.FC<ChartAnalysisProps> = ({
-  isTasks,
-  chartTab,
-  setChartTab,
-  groupBy,
-  setGroupBy,
-  tableData,
-  insight,
-  onChartUpdate,
-}) => {
+const tabClass = (active: boolean) =>
+  `cursor-pointer rounded-lg border px-3.5 py-2 text-[0.85rem] font-semibold transition-colors ${
+    active
+      ? "border-(--miku-primary) bg-[rgba(148,226,213,0.15)] text-(--miku-primary)"
+      : "border-(--ctp-surface2) bg-(--ctp-mantle) text-(--ctp-subtext0) hover:bg-(--ctp-surface1) hover:text-(--ctp-text)"
+  }`;
+
+const InsightText = ({ insight }: { readonly insight: Insight }) => (
+  <p className="mb-2 text-[0.9rem] leading-relaxed text-(--ctp-subtext0)">
+    {insight.parts.map((part, index) =>
+      typeof part === "string" ? (
+        <span key={index}>{part}</span>
+      ) : (
+        <b key={index} className="text-(--ctp-text)">
+          {part.strong}
+        </b>
+      ),
+    )}
+  </p>
+);
+
+const RISK_BORDERS = ["border-(--ctp-red)", "border-(--ctp-yellow)", "border-(--ctp-green)"] as const;
+
+const RiskList = ({ insight }: { readonly insight: Insight }) => {
+  if (!insight.risk) return null;
+  const { labels, high, med, low } = insight.risk;
+  const values = [high, med, low];
+  return (
+    <ul className="mt-2 flex list-none flex-col gap-2 p-0">
+      {labels.map((label, index) => (
+        <li
+          key={label}
+          className={`flex justify-between rounded-md border-l-4 bg-(--ctp-surface0) p-1.5 text-[0.85rem] ${RISK_BORDERS[index]}`}
+        >
+          <span>{label}</span>
+          <b className="text-(--ctp-text)">{values[index]}</b>
+        </li>
+      ))}
+    </ul>
+  );
+};
+
+const useChart = (plan: ChartPlan | null) => {
+  const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    onChartUpdate();
-  }, [chartTab, groupBy, tableData, isTasks, onChartUpdate]);
+    if (!canvas.current || !plan || plan.rows.length === 0) return undefined;
+    const bar = plan.type === "bar";
+    const chart = new Chart(canvas.current, {
+      type: plan.type,
+      data: {
+        labels: plan.rows.map((row) => row.label),
+        datasets: [
+          {
+            data: plan.rows.map((row) => row.value),
+            backgroundColor: [...plan.colors],
+            borderWidth: 0,
+            borderRadius: bar ? 6 : 0,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: !bar, position: "bottom", labels: { color: "#cdd6f4" } } },
+        scales: bar
+          ? {
+              y: { beginAtZero: true, grid: { color: "#313244" }, ticks: { color: "#a6adc8", stepSize: 1 } },
+              x: { grid: { display: false }, ticks: { color: "#a6adc8" } },
+            }
+          : {},
+      },
+    });
+    return () => chart.destroy();
+  }, [plan]);
+  return canvas;
+};
+
+export const ChartAnalysis = ({ isTasks, chartTab, setChartTab, groupBy, setGroupBy, plan, onRefresh }: ChartAnalysisProps) => {
+  const canvas = useChart(plan);
+  const tabs: readonly { readonly value: ChartTab; readonly label: string }[] = [
+    { value: "distribution", label: "Distribution" },
+    { value: "extensions", label: isTasks ? "Extension Trends" : "Strike Distribution" },
+    { value: "predictor", label: isTasks ? "Risk Predictor" : "Ban Risk Radar" },
+  ];
 
   return (
-    <div className="bg-(--ctp-surface0) border border-(--ctp-surface1) rounded-[15px] p-4 md:p-6">
-      <div className="flex flex-col md:flex-row justify-between md:items-center gap-4 mb-6">
-        <h3 className="text-[1.2rem] md:text-[1.4rem] font-bold text-(--miku-primary) m-0">
-          <i className="fa-solid fa-chart-pie mr-2"></i> Miku's Analysis Engine
+    <section className="rounded-2xl border border-(--ctp-surface1) bg-(--ctp-surface0) p-4 sm:p-6">
+      <div className="mb-5 flex flex-col justify-between gap-4 xl:flex-row xl:items-center">
+        <h3 className="m-0 text-[1.15rem] font-bold text-(--miku-primary) sm:text-[1.3rem]">
+          <i className="fa-solid fa-chart-pie mr-2" aria-hidden="true"></i> Miku's Analysis Engine
         </h3>
-
-        <div className="flex gap-2 flex-wrap">
-          <button
-            onClick={() => setChartTab("distribution")}
-            className={`px-4 py-2 rounded-lg font-semibold text-[0.9rem] transition-colors border ${
-              chartTab === "distribution"
-                ? "bg-[rgba(148,226,213,0.15)] text-(--miku-primary) border-(--miku-primary)"
-                : "bg-(--ctp-mantle) text-(--ctp-subtext0) border-(--ctp-surface2) hover:bg-(--ctp-surface1) hover:text-(--ctp-text)"
-            }`}
-          >
-            Distribution
-          </button>
-          <button
-            onClick={() => setChartTab("extensions")}
-            className={`px-4 py-2 rounded-lg font-semibold text-[0.9rem] transition-colors border ${
-              chartTab === "extensions"
-                ? "bg-[rgba(148,226,213,0.15)] text-(--miku-primary) border-(--miku-primary)"
-                : "bg-(--ctp-mantle) text-(--ctp-subtext0) border-(--ctp-surface2) hover:bg-(--ctp-surface1) hover:text-(--ctp-text)"
-            }`}
-          >
-            {isTasks ? "Extension Trends" : "Strike Distribution"}
-          </button>
-          <button
-            onClick={() => setChartTab("predictor")}
-            className={`px-4 py-2 rounded-lg font-semibold text-[0.9rem] transition-colors border ${
-              chartTab === "predictor"
-                ? "bg-[rgba(148,226,213,0.15)] text-(--miku-primary) border-(--miku-primary)"
-                : "bg-(--ctp-mantle) text-(--ctp-subtext0) border-(--ctp-surface2) hover:bg-(--ctp-surface1) hover:text-(--ctp-text)"
-            }`}
-          >
-            {isTasks ? "Risk Predictor" : "Ban Risk Radar"}
+        <div className="flex flex-wrap gap-2">
+          {tabs.map((tab) => (
+            <button key={tab.value} type="button" aria-pressed={chartTab === tab.value} onClick={() => setChartTab(tab.value)} className={tabClass(chartTab === tab.value)}>
+              {tab.label}
+            </button>
+          ))}
+          <button type="button" onClick={onRefresh} aria-label="Refresh chart" className={tabClass(false)}>
+            <i className="fa-solid fa-rotate" aria-hidden="true"></i>
           </button>
         </div>
       </div>
 
       {chartTab !== "predictor" && (
         <select
+          aria-label="Group by"
           value={groupBy}
-          onChange={(e) => setGroupBy(e.target.value)}
-          className="mb-6 bg-(--ctp-mantle) text-(--ctp-text) border border-(--ctp-surface2) p-2 rounded-md w-full md:w-62.5 outline-none focus:border-(--miku-primary)"
+          onChange={(event) => setGroupBy(event.target.value)}
+          className="mb-5 w-full rounded-md border border-(--ctp-surface2) bg-(--ctp-mantle) p-2 text-(--ctp-text) outline-none focus:border-(--miku-primary) sm:w-62.5"
         >
           {isTasks ? (
             <>
@@ -90,38 +139,31 @@ export const ChartAnalysis: React.FC<ChartAnalysisProps> = ({
         </select>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_250px] gap-6 items-center">
-        <div className="relative h-[40vh] min-h-62.5 max-h-100 w-full">
-          <canvas id="dashboardChart"></canvas>
-        </div>
-
-        <div className="bg-(--ctp-mantle) border border-dashed border-(--miku-secondary) rounded-xl p-5 flex flex-col justify-center h-full">
-          <h4 className="text-(--miku-secondary) mb-3 font-bold">
-            <i className="fa-solid fa-wand-magic-sparkles"></i> Miku's Insight
-          </h4>
-          <p
-            className="text-(--ctp-subtext0) text-[0.9rem] leading-relaxed mb-2"
-            dangerouslySetInnerHTML={{ __html: insight.html }}
-          ></p>
-
-          {insight.riskStats && (
-            <div className="flex flex-col gap-2 mt-2">
-              <div className="flex justify-between text-[0.85rem] p-1.5 rounded-md bg-(--ctp-surface0) border-l-4 border-(--ctp-red)">
-                <span>{insight.riskStats.labels[0]}</span>
-                <b className="text-(--ctp-text)">{insight.riskStats.high}</b>
-              </div>
-              <div className="flex justify-between text-[0.85rem] p-1.5 rounded-md bg-(--ctp-surface0) border-l-4 border-(--ctp-yellow)">
-                <span>{insight.riskStats.labels[1]}</span>
-                <b className="text-(--ctp-text)">{insight.riskStats.med}</b>
-              </div>
-              <div className="flex justify-between text-[0.85rem] p-1.5 rounded-md bg-(--ctp-surface0) border-l-4 border-(--ctp-green)">
-                <span>{insight.riskStats.labels[2]}</span>
-                <b className="text-(--ctp-text)">{insight.riskStats.low}</b>
-              </div>
+      <div className="grid grid-cols-1 items-stretch gap-6 xl:grid-cols-[minmax(0,1fr)_260px]">
+        <div className="relative h-72 w-full sm:h-80">
+          {plan && plan.rows.length > 0 ? (
+            <canvas ref={canvas} aria-label="Chart" role="img"></canvas>
+          ) : (
+            <div className="flex h-full items-center justify-center text-(--ctp-subtext0)">
+              {plan ? "No data to chart yet." : <i className="fa-solid fa-spinner fa-spin text-2xl text-(--miku-primary)"></i>}
             </div>
           )}
         </div>
+
+        <div className="flex flex-col justify-center rounded-xl border border-dashed border-(--miku-secondary) bg-(--ctp-mantle) p-5">
+          <h4 className="mb-3 font-bold text-(--miku-secondary)">
+            <i className="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Miku's Insight
+          </h4>
+          {plan ? (
+            <>
+              <InsightText insight={plan.insight} />
+              <RiskList insight={plan.insight} />
+            </>
+          ) : (
+            <p className="text-[0.9rem] text-(--ctp-subtext0)">Loading insights...</p>
+          )}
+        </div>
       </div>
-    </div>
+    </section>
   );
 };

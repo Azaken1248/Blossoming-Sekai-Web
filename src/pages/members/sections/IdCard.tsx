@@ -1,5 +1,7 @@
 import React from "react";
 import decorImage from "../../../assets/PNG 2.png";
+import { avatarOf, flairOf, quoteOf } from "../../../lib/flair";
+import type { Summary } from "../../../lib/types";
 
 const Badge = ({
   children,
@@ -16,63 +18,27 @@ const Badge = ({
 );
 
 interface IdCardProps {
-  currentUser: any;
-  isLoadingProfile: boolean;
-  isPngRequest: boolean;
-  cardRef: React.RefObject<HTMLDivElement>;
+  currentUser: Summary | null;
+  cardRef: React.RefObject<HTMLDivElement | null>;
 }
 
 const IdCard: React.FC<IdCardProps> = ({
   currentUser,
-  isLoadingProfile,
-  isPngRequest,
   cardRef,
 }) => {
-  // Derived UI Data
-  const avatarUrl =
-    currentUser?.avatarUrl ||
-    currentUser?.profileImageUrl ||
-    `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(currentUser?.discordId || currentUser?.username || "miku")}&backgroundColor=313244&textColor=94e2d5`;
-
-  const roleList = currentUser?.actualRoles?.length
+  const name = currentUser?.username || "this member";
+  const avatarUrl = avatarOf(currentUser?.discordId ?? "miku", currentUser?.avatarUrl);
+  const roleList: readonly string[] = currentUser?.actualRoles?.length
     ? currentUser.actualRoles
-    : currentUser?.roles?.length
-      ? currentUser.roles
-      : [];
-
-  const mikuDesc =
-    currentUser?.discordId === "383329758697750528"
-      ? "My confusion has expanded from the size of Miyamasuzaka Girls' Academy to the size of Shibuya, Tokyo."
-      : currentUser?.mikuDescription ||
-        `✨ Exploring the Sekai with ${currentUser?.username || "this member"}!`;
+    : (currentUser?.roles ?? []);
+  const mikuDesc = quoteOf(currentUser?.discordId ?? "", currentUser?.mikuDescription, name);
+  const strikes = currentUser?.strikes ?? 0;
 
   return (
-    <div className="flex flex-col min-w-0">
-      <div className="bg-(--ctp-surface0) border border-(--ctp-surface1) rounded-[15px] p-4 sm:p-6 w-full overflow-hidden flex flex-col items-center">
-        <div className="w-full mb-6 border-b border-(--ctp-surface1) pb-4">
-          <h3 className="text-[1.1rem] sm:text-[1.4rem] font-bold text-(--miku-primary) m-0">
-            <i className="fa-solid fa-id-badge mr-2"></i> ID Card
-          </h3>
-        </div>
-
-        <div className="bg-(--ctp-base) p-4 sm:p-5 rounded-[20px] w-full flex justify-center relative">
-          {isPngRequest && currentUser && (
-            <div className="absolute inset-0 bg-black/50 flex items-center justify-center z-50 rounded-[20px]">
-              <div className="text-center">
-                <i className="fa-solid fa-spinner fa-spin text-4xl text-(--miku-primary) mb-4 block"></i>
-                <p className="text-(--ctp-subtext0) text-lg">
-                  Generating your card image...
-                </p>
-              </div>
-            </div>
-          )}
-
-          {isLoadingProfile ? (
-            <div className="flex flex-col items-center justify-center py-16 text-(--miku-primary)">
-              <i className="fa-solid fa-spinner fa-spin text-[3rem] mb-4"></i>
-              <p>Loading profile...</p>
-            </div>
-          ) : currentUser ? (
+    <div className="flex flex-col min-w-0 w-full">
+      <div className="w-full flex flex-col items-center">
+        <div className="w-full flex justify-center relative">
+          {currentUser ? (
             <div
               ref={cardRef}
               className="bg-(--ctp-surface0) border border-(--ctp-surface1) rounded-[15px] w-full max-w-112.5 p-4 sm:p-6 relative overflow-hidden shadow-[0_10px_30px_rgba(0,0,0,0.2),0_0_15px_rgba(148,226,213,0.05)] before:content-[''] before:absolute before:top-0 before:right-0 before:w-37.5 before:h-37.5 before:bg-[radial-gradient(circle,rgba(148,226,213,0.1)_0%,transparent_70%)] before:rounded-full before:translate-x-[30%] before:-translate-y-[30%] before:pointer-events-none transition-all duration-300"
@@ -130,18 +96,14 @@ const IdCard: React.FC<IdCardProps> = ({
                       </p>
 
                       <div className="flex flex-wrap gap-1.5">
-                        {currentUser.discordId === "1213817849693478972" && (
-                          <span className="px-2 py-0.5 text-[0.7rem] rounded-md font-extrabold flex items-center gap-1 uppercase tracking-[0.5px] bg-[rgba(203,166,247,0.1)] text-(--ctp-mauve) border border-(--ctp-mauve) shadow-[inset_0_0_5px_rgba(203,166,247,0.2),0_0_8px_rgba(203,166,247,0.3)]">
-                            <i className="fa-solid fa-meteor"></i> Architect
+                        {flairOf(currentUser.discordId).map((flair) => (
+                          <span
+                            key={flair.label}
+                            className={`px-2 py-0.5 text-[0.7rem] rounded-md font-extrabold flex items-center gap-1 uppercase tracking-[0.5px] border ${flair.className}`}
+                          >
+                            <i className={flair.icon}></i> {flair.label}
                           </span>
-                        )}
-                        {["657310325925740561", "799240925921542194"].includes(
-                          currentUser.discordId,
-                        ) && (
-                          <span className="px-2 py-0.5 text-[0.7rem] rounded-md font-extrabold flex items-center gap-1 uppercase tracking-[0.5px] bg-[rgba(249,226,175,0.1)] text-(--ctp-yellow) border border-(--ctp-yellow) shadow-[inset_0_0_5px_rgba(249,226,175,0.2),0_0_8px_rgba(249,226,175,0.3)]">
-                            <i className="fa-solid fa-gem"></i> Founder
-                          </span>
-                        )}
+                        ))}
 
                         <Badge
                           className={
@@ -156,14 +118,12 @@ const IdCard: React.FC<IdCardProps> = ({
                         </Badge>
                         <Badge
                           className={
-                            currentUser.strikes > 0
+                            strikes > 0
                               ? "bg-(--ctp-red) text-[#111]"
                               : "bg-(--ctp-subtext0) text-[#111]"
                           }
                         >
-                          {currentUser.strikes > 0
-                            ? `${currentUser.strikes} Strikes`
-                            : "Clean Record"}
+                          {strikes > 0 ? `${strikes} Strikes` : "Clean Record"}
                         </Badge>
                       </div>
                     </div>
@@ -186,9 +146,9 @@ const IdCard: React.FC<IdCardProps> = ({
                       </span>
                       <div className="flex flex-wrap gap-[0.4rem]">
                         {roleList.length ? (
-                          roleList.map((r: string, i: number) => (
+                          roleList.map((r) => (
                             <Badge
-                              key={i}
+                              key={r}
                               className="bg-(--ctp-surface1) text-(--ctp-text) border border-(--ctp-surface2) font-normal text-[0.75rem]"
                             >
                               {r}
@@ -208,9 +168,9 @@ const IdCard: React.FC<IdCardProps> = ({
                       <div className="flex flex-wrap gap-[0.4rem]">
                         {currentUser.topTaskRoles?.length ? (
                           currentUser.topTaskRoles.map(
-                            (r: string, i: number) => (
+                            (r) => (
                               <Badge
-                                key={i}
+                                key={r}
                                 className="bg-(--ctp-surface1) text-(--ctp-text) border border-(--ctp-surface2) font-normal text-[0.75rem]"
                               >
                                 {r}

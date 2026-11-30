@@ -1,203 +1,148 @@
-import React from "react";
+import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { formatDate } from "../../../lib/format";
+import type { Assignment, Member } from "../../../lib/types";
 import { StatusBadge, StrikeBadges } from "./Badges";
 
-interface DataTableProps {
-  isTasks: boolean;
-  searchTerm: string;
-  onSearchChange: (term: string) => void;
-  tableData: any[];
-  filteredTableData: any[];
-  isLoading: boolean;
-  hasMore?: boolean;
-  isLoadingMore?: boolean;
-  onLoadMore?: () => void;
+interface Common {
+  readonly searchTerm: string;
+  readonly onSearchChange: (term: string) => void;
+  readonly hasMore?: boolean;
+  readonly isLoadingMore?: boolean;
+  readonly onLoadMore?: () => void;
 }
 
-export const DataTable: React.FC<DataTableProps> = ({
-  isTasks,
-  searchTerm,
-  onSearchChange,
-  filteredTableData,
-  isLoading,
-  hasMore = false,
-  isLoadingMore = false,
-  onLoadMore,
-}) => {
+type DataTableProps =
+  | (Common & { readonly mode: "assignments"; readonly rows: readonly Assignment[] })
+  | (Common & { readonly mode: "users"; readonly rows: readonly Member[] });
+
+interface Column<T> {
+  readonly label: string;
+  readonly cell: (row: T) => ReactNode;
+}
+
+const ownerOf = (task: Assignment) => (
+  <span className="inline-flex items-center gap-2">
+    {task.userId?.username || task.discordUserId || "Unknown"}
+    {task.userId?.isOnHiatus && (
+      <span className="whitespace-nowrap rounded-full border border-(--ctp-surface1) bg-(--ctp-surface2) px-1.5 py-0.5 text-[0.7rem] text-(--ctp-text)">
+        <i className="fa-solid fa-bed" aria-hidden="true"></i> Zzz
+      </span>
+    )}
+  </span>
+);
+
+const TASK_COLUMNS: readonly Column<Assignment>[] = [
+  { label: "Task Type", cell: (task) => task.taskType || "N/A" },
+  { label: "Role", cell: (task) => task.roleName || "N/A" },
+  { label: "User", cell: ownerOf },
+  { label: "Status", cell: (task) => <StatusBadge status={task.status ?? ""} /> },
+  { label: "Deadline", cell: (task) => formatDate(task.deadline) },
+  { label: "Ext.", cell: (task) => task.extensionCount ?? 0 },
+];
+
+const MEMBER_COLUMNS: readonly Column<Member>[] = [
+  {
+    label: "Username",
+    cell: (member) => (
+      <Link to={`/profile/${encodeURIComponent(member.discordId)}`} className="font-semibold text-(--ctp-text) hover:text-(--miku-primary)">
+        {member.username || "Unknown"}
+      </Link>
+    ),
+  },
+  { label: "Discord ID", cell: (member) => member.discordId },
+  { label: "Strikes", cell: (member) => <StrikeBadges count={member.strikes ?? 0} /> },
+  { label: "Hiatus Status", cell: (member) => <StatusBadge status={member.isOnHiatus ? "EXCUSED" : "COMPLETED"} /> },
+  { label: "Join Date", cell: (member) => formatDate(member.joinedAt) },
+];
+
+const Rows = <T,>({ rows, columns, keyOf }: { readonly rows: readonly T[]; readonly columns: readonly Column<T>[]; readonly keyOf: (row: T) => string }) =>
+  rows.length === 0 ? (
+    <p className="rounded-xl border border-dashed border-(--ctp-surface2) p-6 text-center text-(--ctp-subtext0)">No matching records found. Miku is sad.</p>
+  ) : (
+    <>
+      <ul className="m-0 flex list-none flex-col gap-3 p-0 lg:hidden">
+        {rows.map((row) => (
+          <li key={keyOf(row)} className="rounded-xl border border-(--ctp-surface1) bg-(--ctp-mantle) p-3">
+            <dl className="m-0 grid grid-cols-[7rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[0.85rem]">
+              {columns.map((column) => (
+                <div key={column.label} className="contents">
+                  <dt className="font-bold uppercase tracking-wide text-[0.72rem] text-(--miku-secondary)">{column.label}</dt>
+                  <dd className="m-0 min-w-0 break-words text-(--ctp-text)">{column.cell(row)}</dd>
+                </div>
+              ))}
+            </dl>
+          </li>
+        ))}
+      </ul>
+      <div className="hidden overflow-x-auto lg:block">
+        <table className="w-full border-collapse text-left font-mono">
+          <thead>
+            <tr>
+              {columns.map((column) => (
+                <th key={column.label} scope="col" className="bg-(--ctp-surface1) p-4 text-[0.8rem] font-bold uppercase tracking-wider text-(--miku-secondary)">
+                  {column.label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={keyOf(row)} className="border-b border-(--ctp-surface1) transition-colors last:border-0 hover:bg-(--ctp-mantle)">
+                {columns.map((column) => (
+                  <td key={column.label} className="p-4 text-[0.9rem] text-(--ctp-subtext0)">
+                    {column.cell(row)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+
+export const DataTable = (props: DataTableProps) => {
+  const { searchTerm, onSearchChange, hasMore = false, isLoadingMore = false, onLoadMore } = props;
+  const isTasks = props.mode === "assignments";
   return (
-    <div className="bg-(--ctp-surface0) border border-(--ctp-surface1) rounded-[15px] p-4 md:p-6">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
-        <h3 className="text-[1.2rem] md:text-[1.4rem] font-bold text-(--miku-primary) m-0">
-          <i
-            className={
-              isTasks
-                ? "fa-solid fa-database mr-2"
-                : "fa-solid fa-users-viewfinder mr-2"
-            }
-          ></i>
+    <section className="rounded-2xl border border-(--ctp-surface1) bg-(--ctp-surface0) p-4 sm:p-6">
+      <div className="mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+        <h3 className="m-0 text-[1.15rem] font-bold text-(--miku-primary) sm:text-[1.3rem]">
+          <i className={`${isTasks ? "fa-solid fa-database" : "fa-solid fa-users-viewfinder"} mr-2`} aria-hidden="true"></i>
           {isTasks ? "Assignment Data" : "User Roster"}
         </h3>
-
-        <div className="relative w-full md:max-w-87.5">
-          <i className="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-(--ctp-subtext0)"></i>
+        <div className="relative w-full sm:max-w-87.5">
+          <i className="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-(--ctp-subtext0)" aria-hidden="true"></i>
           <input
-            type="text"
+            type="search"
+            aria-label="Search the table"
             placeholder="Super Search anything..."
             value={searchTerm}
-            onChange={(e) => onSearchChange(e.target.value)}
-            className="w-full py-3 pr-4 pl-10 bg-(--ctp-mantle) border border-(--ctp-surface2) rounded-lg text-(--ctp-text) outline-none focus:border-(--miku-primary) transition-colors"
+            onChange={(event) => onSearchChange(event.target.value)}
+            className="w-full rounded-lg border border-(--ctp-surface2) bg-(--ctp-mantle) py-3 pl-10 pr-4 text-(--ctp-text) outline-none transition-colors focus:border-(--miku-primary)"
           />
         </div>
       </div>
 
-      <div className="w-full overflow-x-auto [-webkit-overflow-scrolling:touch]">
-        <table className="w-full min-w-150 border-collapse font-mono text-left">
-          <thead>
-            <tr>
-              {isTasks ? (
-                <>
-                  <th className="bg-(--ctp-surface1) text-(--miku-secondary) p-4 text-[0.8rem] uppercase font-bold tracking-wider">
-                    Task Type
-                  </th>
-                  <th className="bg-(--ctp-surface1) text-(--miku-secondary) p-4 text-[0.8rem] uppercase font-bold tracking-wider">
-                    Role
-                  </th>
-                  <th className="bg-(--ctp-surface1) text-(--miku-secondary) p-4 text-[0.8rem] uppercase font-bold tracking-wider">
-                    User
-                  </th>
-                  <th className="bg-(--ctp-surface1) text-(--miku-secondary) p-4 text-[0.8rem] uppercase font-bold tracking-wider">
-                    Status
-                  </th>
-                  <th className="bg-(--ctp-surface1) text-(--miku-secondary) p-4 text-[0.8rem] uppercase font-bold tracking-wider">
-                    Deadline
-                  </th>
-                  <th className="bg-(--ctp-surface1) text-(--miku-secondary) p-4 text-[0.8rem] uppercase font-bold tracking-wider">
-                    Ext.
-                  </th>
-                </>
-              ) : (
-                <>
-                  <th className="bg-(--ctp-surface1) text-(--miku-secondary) p-4 text-[0.8rem] uppercase font-bold tracking-wider">
-                    Username
-                  </th>
-                  <th className="bg-(--ctp-surface1) text-(--miku-secondary) p-4 text-[0.8rem] uppercase font-bold tracking-wider">
-                    Discord ID
-                  </th>
-                  <th className="bg-(--ctp-surface1) text-(--miku-secondary) p-4 text-[0.8rem] uppercase font-bold tracking-wider">
-                    Strikes
-                  </th>
-                  <th className="bg-(--ctp-surface1) text-(--miku-secondary) p-4 text-[0.8rem] uppercase font-bold tracking-wider">
-                    Hiatus Status
-                  </th>
-                  <th className="bg-(--ctp-surface1) text-(--miku-secondary) p-4 text-[0.8rem] uppercase font-bold tracking-wider">
-                    Join Date
-                  </th>
-                </>
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {isLoading ? (
-              <tr>
-                <td
-                  colSpan={6}
-                  className="text-center p-4 text-(--miku-primary)"
-                >
-                  <i className="fa-solid fa-spinner fa-spin mr-2"></i> Miku is
-                  fetching your data...
-                </td>
-              </tr>
-            ) : filteredTableData.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={6}
-                  className="text-center p-4 text-(--ctp-subtext0)"
-                >
-                  No matching records found. Miku is sad.
-                </td>
-              </tr>
-            ) : (
-              filteredTableData.map((item, idx) => (
-                <tr
-                  key={idx}
-                  className="hover:bg-(--ctp-mantle) transition-colors border-b border-(--ctp-surface1) last:border-0"
-                >
-                  {isTasks ? (
-                    <>
-                      <td className="p-4 text-[0.9rem] text-(--ctp-subtext0)">
-                        {item.taskType || "N/A"}
-                      </td>
-                      <td className="p-4 text-[0.9rem] text-(--ctp-subtext0)">
-                        {item.roleName || "N/A"}
-                      </td>
-                      <td className="p-4 text-[0.9rem] text-(--ctp-text) font-semibold flex items-center">
-                        {item.userId?.username ||
-                          item.discordUserId ||
-                          "Unknown"}
-                        {item.userId?.isOnHiatus && (
-                          <span className="bg-(--ctp-surface2) text-(--ctp-text) border border-(--ctp-surface1) ml-2 px-1.5 py-0.5 text-[0.7rem] rounded-[50px] whitespace-nowrap">
-                            <i className="fa-solid fa-bed"></i> Zzz
-                          </span>
-                        )}
-                      </td>
-                      <td className="p-4">
-                        <StatusBadge status={item.status} />
-                      </td>
-                      <td className="p-4 text-[0.9rem] text-(--ctp-subtext0)">
-                        {new Date(item.deadline).toLocaleDateString()}
-                      </td>
-                      <td className="p-4 text-[0.9rem] text-(--ctp-subtext0)">
-                        {item.extensionCount || 0}
-                      </td>
-                    </>
-                  ) : (
-                    <>
-                      <td className="p-4 text-[0.9rem] text-(--ctp-text) font-semibold">
-                        {item.username || "Unknown"}
-                      </td>
-                      <td className="p-4 text-[0.8rem] text-(--ctp-subtext0)">
-                        {item.discordId || "N/A"}
-                      </td>
-                      <td className="p-4">
-                        <StrikeBadges count={item.strikes} />
-                      </td>
-                      <td className="p-4">
-                        <StatusBadge
-                          status={item.isOnHiatus ? "EXCUSED" : "COMPLETED"}
-                        />
-                      </td>
-                      <td className="p-4 text-[0.9rem] text-(--ctp-subtext0)">
-                        {new Date(
-                          item.createdAt || Date.now(),
-                        ).toLocaleDateString()}
-                      </td>
-                    </>
-                  )}
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-      {hasMore && onLoadMore && !isLoading && (
-        <div className="flex justify-center mt-6">
+      {props.mode === "assignments" ? (
+        <Rows rows={props.rows} columns={TASK_COLUMNS} keyOf={(task) => task._id} />
+      ) : (
+        <Rows rows={props.rows} columns={MEMBER_COLUMNS} keyOf={(member) => member.discordId} />
+      )}
+
+      {hasMore && onLoadMore && (
+        <div className="mt-6 flex justify-center">
           <button
             type="button"
             onClick={onLoadMore}
             disabled={isLoadingMore}
-            className="py-3 px-6 bg-(--ctp-mantle) border border-(--ctp-surface2) rounded-lg text-(--miku-primary) font-bold hover:border-(--miku-primary) transition-colors disabled:opacity-60"
+            className="cursor-pointer rounded-lg border border-(--ctp-surface2) bg-(--ctp-mantle) px-6 py-3 font-bold text-(--miku-primary) transition-colors hover:border-(--miku-primary) disabled:opacity-60"
           >
-            {isLoadingMore ? (
-              <>
-                <i className="fa-solid fa-spinner fa-spin mr-2"></i> Loading...
-              </>
-            ) : (
-              <>
-                <i className="fa-solid fa-angles-down mr-2"></i> Load more
-              </>
-            )}
+            {isLoadingMore ? "Loading..." : "Load more"}
           </button>
         </div>
       )}
-    </div>
+    </section>
   );
 };
