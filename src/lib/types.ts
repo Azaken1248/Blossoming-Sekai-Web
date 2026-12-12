@@ -12,7 +12,8 @@ export interface Assignment {
   readonly roleName?: string;
   readonly discordUserId?: string;
   readonly status?: string;
-  readonly deadline: string;
+  readonly deadline: string | null;
+  readonly pausedAt?: string | null;
   readonly extensionCount?: number;
   readonly hasExtended?: boolean;
   readonly userId?: TaskOwner | null;
@@ -64,7 +65,8 @@ export interface MemberTask {
   readonly roleName: string;
   readonly status: TaskStatus;
   readonly assignedAt: string | null;
-  readonly deadline: string;
+  readonly deadline: string | null;
+  readonly pausedAt?: string | null;
   readonly completedAt: string | null;
   readonly extensionCount: number;
   readonly hasExtended: boolean;

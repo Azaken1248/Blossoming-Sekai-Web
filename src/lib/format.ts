@@ -13,7 +13,8 @@ const span = (ms: number) => {
   return plural(Math.max(1, Math.floor(ms / HOUR)), "hour");
 };
 
-export const deadlineText = (deadline: string, now: Date): { readonly text: string; readonly tone: Tone } => {
+export const deadlineText = (deadline: string | null, now: Date): { readonly text: string; readonly tone: Tone } => {
+  if (deadline === null) return { text: "paused (on hiatus)", tone: "muted" };
   const left = new Date(deadline).getTime() - now.getTime();
   if (left < 0) return { text: `${span(-left)} overdue`, tone: "bad" };
   return { text: `due in ${span(left)}`, tone: left < 2 * DAY ? "warn" : "good" };

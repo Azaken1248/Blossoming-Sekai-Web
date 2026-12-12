@@ -41,6 +41,7 @@ describe("chart plans", () => {
         { _id: "c", deadline: inHours(30) },
         { _id: "d", deadline: inHours(100), hasExtended: true },
         { _id: "e", deadline: inHours(100) },
+        { _id: "paused", deadline: null, pausedAt: inHours(-24) },
       ],
       NOW,
     );
