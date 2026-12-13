@@ -22,7 +22,8 @@ const memberRoutes = (id: string, extra: Record<string, Answer> = {}): Record<st
   [`/api/v1/users/${id}/stats`]: one(stats()),
   [`/api/v1/users/${id}/tasks`]: (path) => {
     if (path.includes("status=LATE")) return page([task("late", { status: "LATE", deadline: "2020-01-01T00:00:00.000Z", extensionCount: 1 })]);
-    if (path.includes("status=PENDING")) return page([task("open")]);
+    if (path.includes("status=PENDING"))
+      return page([task("open"), task("paused", { deadline: null, pausedAt: "2026-11-30T00:00:00.000Z" })]);
     if (path.includes("status=COMPLETED")) return page([task("done", { status: "COMPLETED", completedAt: "2026-11-01T00:00:00.000Z" })]);
     if (path.includes("cursor=next")) return page([task("older", { status: "EXCUSED" })]);
     return page([task("open"), task("done", { status: "COMPLETED", completedAt: "2026-11-01T00:00:00.000Z" })], "next");
@@ -58,6 +59,8 @@ describe("a profile", () => {
     expect(within(current).getByText(/overdue$/)).toBeInTheDocument();
     expect(within(current).getByText(/1 extension used/)).toBeInTheDocument();
     expect(within(current).getByText(/^due in/)).toBeInTheDocument();
+    expect(within(current).getByText("Task paused")).toBeInTheDocument();
+    expect(within(current).getByText("paused (on hiatus)")).toBeInTheDocument();
 
     const requests = screen.getByRole("region", { name: "Requests" });
     expect(await within(requests).findByText("Approved")).toBeInTheDocument();

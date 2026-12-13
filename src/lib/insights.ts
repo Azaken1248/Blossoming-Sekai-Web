@@ -35,8 +35,9 @@ const HOUR = 60 * 60 * 1000;
 
 export const labelOf = (id: GroupStat["_id"]): string => (id === null || id === "" ? "Unknown" : String(id));
 
-export const taskRiskPlan = (pending: readonly Assignment[], now: Date): ChartPlan => {
+export const taskRiskPlan = (open: readonly Assignment[], now: Date): ChartPlan => {
   const risk = { high: 0, med: 0, low: 0 };
+  const pending = open.filter((task): task is Assignment & { readonly deadline: string } => task.deadline !== null);
   for (const task of pending) {
     const hoursLeft = (new Date(task.deadline).getTime() - now.getTime()) / HOUR;
     if (hoursLeft < 24 || (hoursLeft < 48 && task.hasExtended)) risk.high += 1;

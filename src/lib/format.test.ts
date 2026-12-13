@@ -18,6 +18,10 @@ describe("deadlines", () => {
     expect(deadlineText(at(-3), NOW)).toEqual({ text: "3 hours overdue", tone: "bad" });
     expect(deadlineText(at(-50), NOW)).toEqual({ text: "2 days overdue", tone: "bad" });
   });
+
+  it("show a task paused for a hiatus as paused, not overdue", () => {
+    expect(deadlineText(null, NOW)).toEqual({ text: "paused (on hiatus)", tone: "muted" });
+  });
 });
 
 describe("dates and numbers", () => {
