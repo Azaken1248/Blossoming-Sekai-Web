@@ -178,6 +178,23 @@ describe("a profile", () => {
     expect(await screen.findByText("No member has that ID.")).toBeInTheDocument();
   });
 
+  it("shows requests and history without a gap or a quote when the API hides their reasons", async () => {
+    fakeApi({
+      "/auth/me": problem(401, "LOGIN_REQUIRED"),
+      ...memberRoutes(OTHER_ID, {
+        [`/api/v1/users/${OTHER_ID}/requests`]: one([request("r1", { kind: "hiatus", state: "approved", task: null, reason: null })]),
+        [`/api/v1/users/${OTHER_ID}/history`]: page([event("s1", { reason: null }), event("t1", { action: "task.excused", reason: null, change: null })]),
+      }),
+    });
+    renderAt(`/profile/${OTHER_ID}`);
+    const requests = await screen.findByRole("region", { name: "Requests" });
+    expect(await within(requests).findByText("Hiatus")).toBeInTheDocument();
+    expect(within(requests).queryByText(/“/)).not.toBeInTheDocument();
+    expect((await screen.findAllByText("Strike added")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("Task closed")).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/null|Missed the deadline/)).not.toBeInTheDocument();
+  });
+
   it("says when the profile could not load for another reason", async () => {
     fakeApi({ "/auth/me": problem(401, "LOGIN_REQUIRED"), [`/api/v1/users/${OTHER_ID}/summary`]: problem(500, "INTERNAL") });
     renderAt(`/profile/${OTHER_ID}`);

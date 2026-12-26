@@ -63,6 +63,7 @@ const HISTORY_LABEL: Readonly<Record<string, string>> = {
   "task.assigned": "Task assigned",
   "task.removed": "Task removed",
   "task.completed": "Task completed",
+  "task.excused": "Task closed",
   "task.extended": "Deadline extended",
   "submission.approved": "Submission approved",
   "submission.denied": "Submission sent back",
@@ -83,6 +84,7 @@ const HISTORY_TONE: Readonly<Record<string, Tone>> = {
   "extension.denied": "bad",
   "member.demoted": "bad",
   "task.completed": "good",
+  "task.excused": "muted",
   "submission.approved": "good",
   "extension.approved": "good",
 };
