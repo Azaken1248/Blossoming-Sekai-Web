@@ -63,6 +63,11 @@ describe("history", () => {
     expect(describeEvent(event("strike.forgiven", { taskTitle: "Skit", change: { strikes: { from: 2, to: 1 } } })).detail).toBe(
       "Skit · 2 → 1 strikes",
     );
+    expect(describeEvent(event("task.excused", { taskTitle: "Skit" }))).toEqual({
+      title: "Task closed",
+      detail: "Skit",
+      tone: "muted",
+    });
     expect(describeEvent(event("hiatus.started"))).toEqual({ title: "Hiatus started", detail: null, tone: "info" });
     expect(describeEvent(event("something.new", { change: { strikes: { from: "x" } } }))).toEqual({
       title: "something.new",
